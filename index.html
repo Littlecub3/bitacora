@@ -73,13 +73,26 @@ h2 span{font:400 14px Saira,sans-serif;color:var(--soft)}
 .go:active{background:#bfe9e3}.go:disabled{opacity:.5}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}.orbit{position:sticky;top:0;margin:0;padding:20px}.log{padding-top:4px}}
 
+#views{display:flex;gap:3px;margin-bottom:14px}
+#views button{flex:1;min-height:48px;font-size:17px;color:var(--soft)}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+main.todo{max-width:760px;grid-template-columns:minmax(0,1fr)}
+#quick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 20px}
+#quick .seg{grid-column:1/-1}#quick input{font-size:18px}#quick .seg button{min-height:46px}
+#quick>button{background:var(--ink);color:var(--deep)}
+.pend{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.pend .x{background:none;padding:0;color:var(--soft);display:grid;place-items:center}
+#pick .big{font:700 34px/1.1 "Chakra Petch",sans-serif;margin:18px 0 4px;overflow-wrap:anywhere}
+#pick .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:22px}
+#pick .acts button{min-height:52px;background:var(--deep)}#pick .acts button:disabled,#add:disabled{opacity:.4}#pick .acts .yes{background:var(--ink);color:var(--deep)}
+
 /* En el móvil la ficha sale arriba para que el teclado no la tape */
 dialog{width:min(520px,100%);max-width:none;max-height:100dvh;margin:0 auto auto;border:0;padding:max(14px,env(safe-area-inset-top)) 18px 18px;background:#0d474e;color:var(--ink);overflow-y:auto}
 @media(min-width:700px){dialog{margin:auto;padding:24px 28px 28px}}
 dialog::backdrop{background:#010f12d9}
 dialog[open]{animation:in .18s ease-out}@keyframes in{from{transform:translateY(-16px);opacity:0}}
 .dh{display:flex;justify-content:space-between;align-items:center}.dh h2{margin:0;font-size:24px}
-form{display:grid;gap:12px;margin-top:10px}
+#form{display:grid;gap:12px;margin-top:10px}
 form input{display:block;width:100%;height:52px;padding:0 12px;background:var(--deep);border:1px solid var(--line);font-family:Saira,sans-serif;-webkit-appearance:none;appearance:none}
 #title{font-size:19px}
 input::-webkit-date-and-time-value{text-align:left}
@@ -109,9 +122,14 @@ form .seg{flex:none}form .seg button{min-height:50px;background:var(--deep)}
 <span id="year" class="num" aria-live="polite"></span>
 <button class="arrow" id="next" aria-label="Año siguiente"><svg width="12" height="18" fill="none" stroke="currentColor" stroke-width="3"><path d="m2 2 7 7-7 7"/></svg></button></div></header>
 
-<main class="wrap">
-<section class="orbit" aria-label="Órbita del año"><svg id="ring" viewBox="0 0 400 400" role="group" aria-label="Meses del año"></svg><dl id="stats"></dl></section>
+<nav class="wrap" id="views" aria-label="Listas"></nav>
+<main class="wrap" id="main">
+<section class="orbit" id="orbit" aria-label="Órbita del año"><svg id="ring" viewBox="0 0 400 400" role="group" aria-label="Meses del año"></svg><dl id="stats"></dl></section>
 <section class="log">
+<form id="quick" autocomplete="off" hidden>
+<input id="nt" maxlength="160" enterkeyhint="done" placeholder="¿Qué te han recomendado?" aria-label="Título por ver"><button id="addT">Añadir</button>
+<div class="seg" id="nk" role="group" aria-label="Tipo"><button type="button" data-k="peli">Película</button><button type="button" data-k="serie">Serie</button></div>
+</form>
 <div id="remind" role="status" hidden><span>Tienes cambios sin copia de seguridad.</span><button id="bk2">Guardar copia</button></div>
 <div class="tools"><input id="q" type="search" placeholder="Buscar título" aria-label="Buscar título"><div class="seg" id="kinds" role="group" aria-label="Tipo"></div></div>
 <button id="clear" hidden>Ver todo el año</button>
@@ -134,6 +152,9 @@ form .seg{flex:none}form .seg button{min-height:50px;background:var(--deep)}
 <button class="go" id="save">Guardar</button>
 <button type="button" id="del" hidden>Eliminar</button>
 </form></dialog>
+<dialog id="pick" aria-labelledby="pkH"><div class="dh"><h2 id="pkH">Hoy toca</h2><button class="arrow" id="pkX" aria-label="Cerrar"><svg width="16" height="16" stroke="currentColor" stroke-width="3"><path d="m2 2 12 12M14 2 2 14"/></svg></button></div>
+<div id="pkB" aria-live="polite"><p class="big"></p><span class="k"></span></div>
+<div class="acts"><button id="pkO">Otra</button><button id="pkV" class="yes">Ya la he visto</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
 <script>
@@ -147,7 +168,7 @@ const parts=s=>String(s).split('-').map(Number),LS='bitacora-v1';
 const INI=2027,MIN=INI+'-01-01'; // la bitácora empieza el 1 de enero de 2027
 const yr=s=>parts(s)[0],idx=s=>parts(s)[1]-1,nowY=()=>Math.max(INI,yr(today()));
 const kd=i=>i.kind==='serie'?'serie':'peli';
-let items=[],year=nowY(),month=null,filt='todo',ed=null,score=0,kind='peli',touched=false,tt,meta={};
+let items=[],year=nowY(),month=null,filt='todo',ed=null,pend=false,view='vistas',nk='peli',pk=null,score=0,kind='peli',touched=false,tt,meta={};
 const LM='bitacora-copia';
 
 const doy=s=>{const[y,m,d]=parts(s);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(year,0,1))/864e5)};
@@ -175,6 +196,7 @@ function ring(){
 }
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function list(){
+  if(view==='todo'){listTodo();return}
   const all=inYear(),q=norm($('q').value.trim());
   const v=all.filter(i=>(month===null||idx(i.date)===month)&&(filt==='todo'||kd(i)===filt)&&(!q||norm(i.title).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
   let h='',cur=-1;
@@ -182,11 +204,23 @@ function list(){
     if(g!==cur){cur=g;h+=`<h2>${cap(MES[g])}<span>${v.filter(j=>idx(j.date)===g).length}</span></h2>`}
     h+=`<button class="row ${kd(i)}" data-id="${esc(i.id)}"><span class="day">${d}<small>${DIA[new Date(y,m-1,d).getDay()]}</small></span><span><span class="t">${esc(i.title)}</span><span class="k">${KIND[kd(i)]}</span></span>${i.score?`<span class="sc" aria-label="Nota ${+i.score}">${+i.score}<span class="cells">${Array.from({length:10},(_,k)=>`<i class="${k<i.score?'on':''}"></i>`).join('')}</span></span>`:'<span></span>'}</button>`});
   $('list').innerHTML=h;
-  $('empty').hidden=!!v.length;$('copy').hidden=!all.length;$('clear').hidden=month===null;
-  const[a,b]=all.length?['Nada por aquí','Prueba con otro mes, otro tipo u otra búsqueda.']:['Órbita vacía','Anota lo primero que veas en '+year+' y aparecerá como un rayo en el anillo. Cuanto mejor nota, más largo.'];
-  $('empty').children[0].textContent=a;$('empty').children[1].textContent=b;
+  $('copy').hidden=!all.length;$('clear').hidden=month===null;
+  empty(v.length,...(all.length?['Nada por aquí','Prueba con otro mes, otro tipo u otra búsqueda.']:['Órbita vacía','Anota lo primero que veas en '+year+' y aparecerá como un rayo en el anillo. Cuanto mejor nota, más largo.']));
 }
-function draw(){$('year').textContent=year;$('prev').disabled=year<=INI;$('next').disabled=year>=nowY();
+function empty(n,a,b){$('empty').hidden=!!n;$('empty').children[0].textContent=a;$('empty').children[1].textContent=b}
+// Por ver: son anotaciones sin fecha ni nota, con la marca todo. Al verlas, la misma anotación pasa a la bitácora.
+const pends=()=>items.filter(i=>i.todo).sort((a,b)=>(b.at||0)-(a.at||0));
+const shown=()=>{const q=norm($('q').value.trim());return pends().filter(i=>(filt==='todo'||kd(i)===filt)&&(!q||norm(i.title).includes(q)))};
+function listTodo(){
+  const all=pends(),v=shown();
+  $('list').innerHTML=v.map(i=>`<div class="pend ${kd(i)}" data-id="${esc(i.id)}"><span><span class="t">${esc(i.title)}</span><span class="k">${KIND[kd(i)]}</span></span><button class="seen" aria-label="Ya he visto ${esc(i.title)}">Vista</button><button class="x" aria-label="Quitar ${esc(i.title)}"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5"><path d="m2 2 12 12M14 2 2 14"/></svg></button></div>`).join('');
+  $('copy').hidden=$('clear').hidden=true;
+  empty(v.length,...(all.length?['Nada por aquí','Prueba con otro tipo u otra búsqueda.']:['Nada pendiente','Apunta aquí lo que te recomienden. Cuando no sepas qué ver, la app elige por ti.']));
+}
+function draw(){const T=view==='todo';$('views').innerHTML=[['vistas','Vistas'],['todo','Por ver']].map(([k,t])=>{const n=k==='todo'?pends().length:0;return`<button type="button" data-v="${k}" aria-pressed="${k===view}">${t}${n?' · '+n:''}</button>`}).join('');
+  $('main').className=T?'wrap todo':'wrap';$('orbit').hidden=T;$('quick').hidden=!T;for(const k of['prev','year','next'])$(k).hidden=T;
+  $('add').textContent=T?'¿Qué vemos?':'Anotar';$('add').disabled=T&&!shown().length;for(const b of $('nk').children)b.setAttribute('aria-pressed',b.dataset.k===nk);
+  $('year').textContent=year;$('prev').disabled=year<=INI;$('next').disabled=year>=nowY();
   $('kinds').innerHTML=[['todo','Todo'],['peli','Pelis'],['serie','Series']].map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k===filt}">${t}</button>`).join('');ring();list()}
 
 function toast(t,undo){clearTimeout(tt);const e=$('toast');e.hidden=false;e.children[0].textContent=t;e.children[1].hidden=!undo;e.children[1].onclick=()=>{e.hidden=true;undo()};tt=setTimeout(()=>e.hidden=true,6000)}
@@ -203,36 +237,53 @@ function marks(){
   $('scoreT').textContent=score?score+' de 10':'';
 }
 function open(i,isDraft){
-  ed=i?.id||null;kind=i?kd(i):'peli';score=+i?.score||0;touched=isDraft?!!i.touched:!!i;
+  ed=i?.id||null;pend=isDraft?!!i.pend:!!i?.todo;kind=i?kd(i):'peli';score=+i?.score||0;touched=isDraft?!!i.touched:!!i?.date;
   $('title').value=i?.title||'';$('date').value=i?.date||today();$('date').min=MIN;$('date').max=today();
-  $('dt').textContent=ed?'Editar':'Anotar';$('del').hidden=!ed;$('err').hidden=true;$('save').disabled=false;
+  $('dt').textContent=ed&&!pend?'Editar':'Anotar';$('del').hidden=!ed||pend;$('err').hidden=true;$('save').disabled=false;
   marks();if(!$('dlg').open)$('dlg').showModal();if(!ed)$('title').focus();
 }
-const read=()=>({id:ed,title:$('title').value.trim(),kind,date:$('date').value,score,touched});
+const read=()=>({id:ed,title:$('title').value.trim(),kind,date:$('date').value,score,touched,pend});
 const fail=t=>{$('err').textContent=t;$('err').hidden=false};
 
 // Intro en el título: si falta la nota, salta a ella; si ya está, guarda.
 $('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!score&&$('title').value.trim()){e.preventDefault();$('score').children[0].focus()}};
 $('form').onsubmit=async e=>{e.preventDefault();
-  const{touched:tc,...n}=read();if(!tc)n.date=today();
+  const{touched:tc,pend:was,...n}=read();if(!tc)n.date=today();
   if(!n.title){fail('Escribe el título.');$('title').focus();return}
   if(!/^\d{4}-\d\d-\d\d$/.test(n.date)){fail('Elige una fecha.');return}
   if(n.date<MIN){fail('La bitácora empieza el 1 de enero de '+INI+'.');return}
   if(n.date>today()){fail('Esa fecha todavía no ha llegado.');return}
   const old=items.find(x=>x.id===n.id),i={...old,...n};
-  i.at=old?.at||Date.now();i.id=n.id||'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  delete i.todo;i.at=!was&&old?.at||Date.now();i.id=n.id||'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   $('save').disabled=true;
-  try{await put(i);year=yr(i.date);month=null;draw();$('dlg').close();old?toast('Cambios guardados'):toast('Anotado',()=>drop(i.id).catch(()=>toast('No se ha podido deshacer')))}
+  try{await put(i);year=yr(i.date);month=null;view='vistas';draw();$('dlg').close();old&&!was?toast('Cambios guardados'):toast('Anotado',()=>(old?put(old):drop(i.id)).catch(()=>toast('No se ha podido deshacer')))}
   catch{$('save').disabled=false;fail('No se ha podido guardar. Puede que el iPhone no tenga espacio libre.')}
 };
 $('del').onclick=async()=>{const old=items.find(x=>x.id===ed);if(!old)return;try{await drop(old.id);$('dlg').close();toast('Eliminado',()=>put(old).catch(()=>toast('No se ha podido recuperar')))}catch{fail('No se ha podido eliminar.')}};
 $('date').oninput=()=>touched=true;
 $('kind').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;marks()}};
 $('score').onclick=e=>{const b=e.target.closest('button');if(b){score=score===+b.dataset.s?0:+b.dataset.s;marks()}};
-$('x').onclick=()=>$('dlg').close();$('add').onclick=()=>open();
-$('list').onclick=e=>{const b=e.target.closest('.row');if(b)open(items.find(i=>i.id===b.dataset.id))};
+$('x').onclick=()=>$('dlg').close();$('add').onclick=()=>view==='todo'?choose():open();
+$('views').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view){view=b.dataset.v;month=null;$('q').value='';draw();scrollTo(0,0)}};
+$('nk').onclick=e=>{const b=e.target.closest('button');if(b){nk=b.dataset.k;draw()}};
+$('quick').onsubmit=async e=>{e.preventDefault();const t=$('nt').value.trim();$('nt').focus();if(!t)return;
+  if(pends().some(i=>norm(i.title)===norm(t)&&kd(i)===nk)){$('nt').value='';toast('Ya estaba en la lista');return}
+  $('nt').value='';
+  try{await put({id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:t,kind:nk,todo:true,at:Date.now()})}
+  catch{if(!$('nt').value)$('nt').value=t;toast('No se ha podido guardar')}
+};
+function choose(){const v=shown(),o=v.filter(i=>i.id!==pk),p=o.length?o:v;if(!p.length)return;
+  const i=p[Math.floor(Math.random()*p.length)];pk=i.id;$('pkB').className=kd(i);$('pkB').children[0].textContent=i.title;$('pkB').children[1].textContent=KIND[kd(i)];$('pkO').disabled=v.length<2;if(!$('pick').open)$('pick').showModal()}
+$('pkO').onclick=choose;$('pkX').onclick=()=>$('pick').close();
+$('pkV').onclick=()=>{const i=items.find(x=>x.id===pk);$('pick').close();if(i)open(i)};
+$('list').onclick=e=>{const w=e.target.closest('.pend');
+  if(w){const i=items.find(x=>x.id===w.dataset.id);if(!i)return;
+    if(e.target.closest('.seen'))open(i);
+    else if(e.target.closest('.x'))drop(i.id).then(()=>toast('Quitada de la lista',()=>put(i).catch(()=>toast('No se ha podido recuperar')))).catch(()=>toast('No se ha podido quitar'));
+    return}
+  const b=e.target.closest('.row');if(b)open(items.find(i=>i.id===b.dataset.id))};
 $('kinds').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.k;draw()}};
-$('q').oninput=list;$('clear').onclick=()=>{month=null;draw()};
+$('q').oninput=draw;$('clear').onclick=()=>{month=null;draw()};
 $('prev').onclick=()=>{year--;month=null;draw()};$('next').onclick=()=>{year++;month=null;draw()};
 const pick=g=>{const m=+g.dataset.m;month=month===m?null:m;draw();return m};
 $('ring').onclick=e=>{const g=e.target.closest('.m');if(g)pick(g)};
@@ -255,8 +306,8 @@ async function backup(){
     setMeta({n:Math.max(0,(meta.n||0)-n),since:Date.now(),last:Date.now()});toast('Copia preparada');
   }catch(e){toast(e.name==='AbortError'?'Copia cancelada':'No se ha podido hacer la copia')}
 }
-const okItem=i=>i&&typeof i.id==='string'&&typeof i.title==='string'&&i.title.trim()&&/^\d{4}-\d\d-\d\d$/.test(i.date)&&i.date>=MIN;
-const clean=i=>({id:i.id,title:i.title.slice(0,160),date:i.date,kind:kd(i),score:Math.min(10,Math.max(0,Math.round(+i.score||0))),at:+i.at||0});
+const okItem=i=>i&&typeof i.id==='string'&&typeof i.title==='string'&&i.title.trim()&&(i.todo===true||/^\d{4}-\d\d-\d\d$/.test(i.date)&&i.date>=MIN);
+const clean=i=>i.todo===true?{id:i.id,title:i.title.slice(0,160),kind:kd(i),todo:true,at:+i.at||0}:({id:i.id,title:i.title.slice(0,160),date:i.date,kind:kd(i),score:Math.min(10,Math.max(0,Math.round(+i.score||0))),at:+i.at||0});
 $('bk1').onclick=$('bk2').onclick=backup;$('rs').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch{}
