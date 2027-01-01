@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Bitácora de visionado</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#04282d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bitácora">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wght@400;500;600&display=swap" rel="stylesheet" crossorigin>
+<style>
+:root{color-scheme:dark;--bg:#04282d;--deep:#021b1f;--panel:#0a3a40;--line:#1f5f66;--soft:#a9d6d2;--ink:#ecfffb;--peli:#3fe0d0;--serie:#ff8a1f;--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,button,.num{font-family:"Chakra Petch",Saira,sans-serif}
+button,input{font-size:16px;color:inherit;border-radius:0}
+button{min-height:44px;border:0;background:var(--panel);font-weight:600;cursor:pointer;padding:0 16px;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+
+header .wrap{display:flex;align-items:center;gap:8px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:10px}
+h1{font-size:24px;line-height:1.05;margin:0;flex:1}
+#sync{display:block;font:400 13px/1.3 Saira,sans-serif;color:var(--soft);margin-top:4px}
+#year{font-size:24px;font-weight:700;width:64px;text-align:center}
+.arrow{width:44px;padding:0;display:grid;place-items:center}
+.arrow:disabled{opacity:.3;cursor:default}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.orbit{background:var(--deep);margin-inline:-18px;padding:12px 14px 20px}
+#ring{display:block;width:100%;max-width:560px;margin:auto;height:auto;touch-action:manipulation}
+#ring .m{cursor:pointer;outline:0}
+#ring .m path{transition:fill .2s}
+#ring .m:focus-visible path{stroke:var(--ink);stroke-width:3}
+#ring text{font-family:"Chakra Petch",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px;margin:8px auto 0;padding:0}
+#stats div{padding:0 4px;text-align:center;display:flex;flex-direction:column-reverse}
+#stats dd{margin:0;font:700 28px/1.1 "Chakra Petch",sans-serif}
+#stats dt{font-size:14px;color:var(--soft)}
+#stats .peli dd{color:var(--peli)}#stats .serie dd{color:var(--serie)}
+#stats .peli dt::before,#stats .serie dt::before{content:"";display:inline-block;width:5px;height:13px;margin-right:7px;vertical-align:-1px;background:var(--peli)}
+#stats .serie dt::before{background:var(--serie)}
+
+.log{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 180px;height:46px;background:var(--deep);border:1px solid var(--line);padding:0 14px}
+::placeholder{color:#86bdbb;opacity:1}
+.seg{display:flex;flex:1 1 240px}
+.seg button{flex:1;padding:0 8px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.seg button[data-k=peli][aria-pressed=true]{background:var(--peli)}
+.seg button[data-k=serie][aria-pressed=true]{background:var(--serie)}
+h2{font-size:22px;line-height:1.1;margin:26px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+h2 span{font:400 14px Saira,sans-serif;color:var(--soft)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);padding:14px 0;font:400 16px/1.4 Saira,sans-serif}
+.day{font:700 28px/1 "Chakra Petch",sans-serif}
+.day small{display:block;font:400 13px/1.4 Saira,sans-serif;color:var(--soft)}
+.t{font:600 18px/1.25 "Chakra Petch",sans-serif;display:block;overflow-wrap:anywhere}
+.k{font-weight:600;font-size:14px}
+.peli .k,.peli .sc{color:var(--peli)}.serie .k,.serie .sc{color:var(--serie)}
+.sc{font:700 28px/1 "Chakra Petch",sans-serif;text-align:right}
+.cells{display:grid;grid-template-columns:repeat(10,4px);gap:2px;margin-top:6px}
+.cells i{height:10px;background:var(--line)}.cells i.on{background:currentColor}
+#empty{background:var(--panel);clip-path:var(--cut);padding:26px 24px;margin-top:22px}
+#empty h3{margin:0 0 6px;font-size:22px;line-height:1.15}#empty p{margin:0;color:var(--soft);max-width:52ch}
+#clear,#copy{margin-top:16px;background:none;border:1px solid var(--line);color:var(--soft)}
+.dock{position:fixed;inset:auto 0 0;padding:14px max(18px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:linear-gradient(transparent,var(--deep) 45%);pointer-events:none}
+.go{background:var(--ink);color:var(--deep);font-size:19px;font-weight:700;min-height:56px;clip-path:var(--cut);width:100%;pointer-events:auto}
+.dock .go{display:block;max-width:560px;margin:auto}
+.go:active{background:#bfe9e3}.go:disabled{opacity:.5}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}.orbit{position:sticky;top:0;margin:0;padding:20px}.log{padding-top:4px}}
+
+/* En el móvil la ficha sale arriba para que el teclado no la tape */
+dialog{width:min(520px,100%);max-width:none;max-height:100dvh;margin:0 auto auto;border:0;padding:max(14px,env(safe-area-inset-top)) 18px 18px;background:#0d474e;color:var(--ink);overflow-y:auto}
+@media(min-width:700px){dialog{margin:auto;padding:24px 28px 28px}}
+dialog::backdrop{background:#010f12d9}
+dialog[open]{animation:in .18s ease-out}@keyframes in{from{transform:translateY(-16px);opacity:0}}
+.dh{display:flex;justify-content:space-between;align-items:center}.dh h2{margin:0;font-size:24px}
+form{display:grid;gap:12px;margin-top:10px}
+form input{display:block;width:100%;height:52px;padding:0 12px;background:var(--deep);border:1px solid var(--line);font-family:Saira,sans-serif;-webkit-appearance:none;appearance:none}
+#title{font-size:19px}
+input::-webkit-date-and-time-value{text-align:left}
+form .seg{flex:none}form .seg button{min-height:50px;background:var(--deep)}
+#score{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+#score button{padding:0;min-height:50px;background:var(--deep);color:var(--soft)}
+#score.peli .on{background:var(--peli);color:var(--deep)}#score.serie .on{background:var(--serie);color:var(--deep)}
+.line{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-bottom:4px}
+#err{color:#ffc48a;margin:0}
+#del{background:none;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 36px));background:var(--ink);color:var(--deep);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;min-height:52px}
+#toast button{background:var(--deep);color:var(--ink)}
+#bk{background:var(--panel);padding:18px 20px;margin-top:28px}
+#bk h3{margin:0 0 4px;font-size:18px}#bk p{margin:0 0 12px;color:var(--soft);font-size:15px}
+#bk div{display:flex;gap:8px;flex-wrap:wrap}#bk button{flex:1 1 150px;background:var(--deep)}
+#remind{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--deep);padding:10px 10px 10px 16px;margin-bottom:14px}
+#remind span{flex:1}#remind button{background:var(--deep);color:var(--ink)}
+#inst{position:fixed;inset:0;z-index:9;background:var(--bg);overflow:auto;padding:max(32px,env(safe-area-inset-top)) 24px 32px}
+#inst>div{max-width:480px;margin:auto}#inst img{width:88px;height:88px;border-radius:20px}
+#inst h2{display:block;font-size:30px;margin:18px 0 8px}#inst ol{padding-left:22px;font-size:18px}#inst li{margin:12px 0}
+#inst button{background:none;border:1px solid var(--line);color:var(--soft);margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<header><div class="wrap"><h1>Bitácora<span id="sync">Guardado en este dispositivo</span></h1>
+<button class="arrow" id="prev" aria-label="Año anterior"><svg width="12" height="18" fill="none" stroke="currentColor" stroke-width="3"><path d="M10 2 3 9l7 7"/></svg></button>
+<span id="year" class="num" aria-live="polite"></span>
+<button class="arrow" id="next" aria-label="Año siguiente"><svg width="12" height="18" fill="none" stroke="currentColor" stroke-width="3"><path d="m2 2 7 7-7 7"/></svg></button></div></header>
+
+<main class="wrap">
+<section class="orbit" aria-label="Órbita del año"><svg id="ring" viewBox="0 0 400 400" role="group" aria-label="Meses del año"></svg><dl id="stats"></dl></section>
+<section class="log">
+<div id="remind" role="status" hidden><span>Tienes cambios sin copia de seguridad.</span><button id="bk2">Guardar copia</button></div>
+<div class="tools"><input id="q" type="search" placeholder="Buscar título" aria-label="Buscar título"><div class="seg" id="kinds" role="group" aria-label="Tipo"></div></div>
+<button id="clear" hidden>Ver todo el año</button>
+<div id="list"></div>
+<div id="empty" hidden><h3></h3><p></p></div>
+<button id="copy" hidden>Copiar lista del año</button>
+<div id="bk"><h3>Copia de seguridad</h3><p id="bkT"></p><div><button id="bk1">Guardar copia</button><button id="rs">Recuperar copia</button></div><input id="file" type="file" accept=".json,application/json" hidden aria-label="Archivo de copia"></div>
+</section></main>
+<div class="dock"><button class="go" id="add">Anotar</button></div>
+
+<div id="inst" hidden><div><img src="icon-180.png" alt=""><h2>Instala Bitácora</h2><p>Añádela a la pantalla de inicio antes de empezar, para que tu lista se guarde en la app y no en el navegador.</p><ol><li>Pulsa <b>Compartir</b>, el cuadrado con una flecha hacia arriba. Si no lo ves, está dentro del botón de los tres puntos.</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Si aparece <b>Abrir como app web</b>, déjalo activado y pulsa <b>Añadir</b>.</li><li>Abre Bitácora siempre desde su icono.</li></ol><button id="skip">Seguir sin instalar</button></div></div>
+
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt">Anotar</h2><button class="arrow" id="x" aria-label="Cerrar"><svg width="16" height="16" stroke="currentColor" stroke-width="3"><path d="m2 2 12 12M14 2 2 14"/></svg></button></div>
+<form id="form" novalidate autocomplete="off">
+<input id="title" maxlength="160" enterkeyhint="next" placeholder="Título" aria-label="Título" autofocus>
+<div class="seg" id="kind" role="group" aria-label="Tipo"><button type="button" data-k="peli">Película</button><button type="button" data-k="serie">Serie</button></div>
+<div><div class="line"><span>Puntuación</span><span id="scoreT"></span></div><div id="score" role="group" aria-label="Puntuación"></div></div>
+<label><span class="line">Fecha</span><input id="date" type="date"></label>
+<p id="err" role="alert" hidden></p>
+<button class="go" id="save">Guardar</button>
+<button type="button" id="del" hidden>Eliminar</button>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIA=['dom','lun','mar','mié','jue','vie','sáb'],KIND={peli:'Película',serie:'Serie'};
+const cap=s=>s[0].toUpperCase()+s.slice(1),p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const parts=s=>String(s).split('-').map(Number),LS='bitacora-v1';
+const INI=2027,MIN=INI+'-01-01'; // la bitácora empieza el 1 de enero de 2027
+const yr=s=>parts(s)[0],idx=s=>parts(s)[1]-1,nowY=()=>Math.max(INI,yr(today()));
+const kd=i=>i.kind==='serie'?'serie':'peli';
+let items=[],year=nowY(),month=null,filt='todo',ed=null,score=0,kind='peli',touched=false,tt,meta={};
+const LM='bitacora-copia';
+
+const doy=s=>{const[y,m,d]=parts(s);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(year,0,1))/864e5)};
+const pt=(r,f)=>{const a=f*2*Math.PI-Math.PI/2;return(200+r*Math.cos(a)).toFixed(1)+' '+(200+r*Math.sin(a)).toFixed(1)};
+const inYear=()=>items.filter(i=>i.date>=MIN&&yr(i.date)===year);
+
+function ring(){
+  const L=doy(year+1+'-1-1'),all=inYear(),cnt=Array(12).fill(0);all.forEach(i=>cnt[idx(i.date)]++);
+  const mx=Math.max(1,...cnt);let s='';
+  for(let d=0;d<L;d++)s+=`<path d="M${pt(139,d/L)}L${pt(d%7?142:145,d/L)}" stroke="#2f767c"/>`;
+  s+=[163,178,194].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="#0f4147"/>`).join('');
+  if(year===yr(today())){const f=(doy(today())+.5)/L,[x,y]=pt(197,f).split(' ');s+=`<path d="M${pt(136,f)}L${x} ${y}" stroke="#ecfffb" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="3" fill="#ecfffb"/>`}
+  const seen={};
+  all.forEach(i=>{const d=doy(i.date),k=seen[d]=(seen[d]||0)+1,f=(d+.5+(k-1)*.9)/L,r=149+(+i.score||3)*4.5;
+    s+=`<path class="ray" d="M${pt(149,f)}L${pt(r,f)}" stroke="var(--${kd(i)})" stroke-width="4.5" opacity="${month===null||idx(i.date)===month?1:.25}"/>`});
+  MES.forEach((nm,m)=>{
+    const a=doy(year+'-'+(m+1)+'-1')/L+.0022,b=(m<11?doy(year+'-'+(m+2)+'-1')/L:1)-.0022,sel=month===m;
+    const fill=sel?'#ecfffb':`color-mix(in srgb,#2f7f83 ${Math.round(cnt[m]/mx*75)}%,#0a3a40)`,[x,y]=pt(114,(a+b)/2).split(' ');
+    s+=`<g class="m" data-m="${m}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${cap(nm)}: ${cnt[m]}"><path d="M${pt(134,a)}A134 134 0 0 1 ${pt(134,b)}L${pt(94,b)}A94 94 0 0 0 ${pt(94,a)}Z" fill="${fill}"/><text x="${x}" y="${y}" font-size="16" font-weight="600" fill="${sel?'#021b1f':'#ecfffb'}">${cap(nm.slice(0,3))}</text></g>`});
+  const n=month===null?all.length:cnt[month];
+  s+=`<text x="200" y="192" font-size="76" font-weight="700" fill="#ecfffb">${n}</text><text x="200" y="241" font-size="16" font-weight="500" fill="#a9d6d2">${month===null?(n===1?'visionado':'visionados'):'en '+MES[month]}</text>`;
+  $('ring').innerHTML=s;
+  const v=month===null?all:all.filter(i=>idx(i.date)===month),sc=v.filter(i=>i.score),c=k=>v.filter(i=>kd(i)===k).length;
+  $('stats').innerHTML=[['peli','Películas',c('peli')],['serie','Series',c('serie')],['','Nota media',sc.length?(sc.reduce((a,i)=>a+ +i.score,0)/sc.length).toFixed(1).replace('.',','):'–']].map(([k,t,n])=>`<div class="${k}"><dt>${t}</dt><dd>${n}</dd></div>`).join('');
+}
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function list(){
+  const all=inYear(),q=norm($('q').value.trim());
+  const v=all.filter(i=>(month===null||idx(i.date)===month)&&(filt==='todo'||kd(i)===filt)&&(!q||norm(i.title).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  let h='',cur=-1;
+  v.forEach(i=>{const[y,m,d]=parts(i.date),g=m-1;
+    if(g!==cur){cur=g;h+=`<h2>${cap(MES[g])}<span>${v.filter(j=>idx(j.date)===g).length}</span></h2>`}
+    h+=`<button class="row ${kd(i)}" data-id="${esc(i.id)}"><span class="day">${d}<small>${DIA[new Date(y,m-1,d).getDay()]}</small></span><span><span class="t">${esc(i.title)}</span><span class="k">${KIND[kd(i)]}</span></span>${i.score?`<span class="sc" aria-label="Nota ${+i.score}">${+i.score}<span class="cells">${Array.from({length:10},(_,k)=>`<i class="${k<i.score?'on':''}"></i>`).join('')}</span></span>`:'<span></span>'}</button>`});
+  $('list').innerHTML=h;
+  $('empty').hidden=!!v.length;$('copy').hidden=!all.length;$('clear').hidden=month===null;
+  const[a,b]=all.length?['Nada por aquí','Prueba con otro mes, otro tipo u otra búsqueda.']:['Órbita vacía','Anota lo primero que veas en '+year+' y aparecerá como un rayo en el anillo. Cuanto mejor nota, más largo.'];
+  $('empty').children[0].textContent=a;$('empty').children[1].textContent=b;
+}
+function draw(){$('year').textContent=year;$('prev').disabled=year<=INI;$('next').disabled=year>=nowY();
+  $('kinds').innerHTML=[['todo','Todo'],['peli','Pelis'],['serie','Series']].map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k===filt}">${t}</button>`).join('');ring();list()}
+
+function toast(t,undo){clearTimeout(tt);const e=$('toast');e.hidden=false;e.children[0].textContent=t;e.children[1].hidden=!undo;e.children[1].onclick=()=>{e.hidden=true;undo()};tt=setTimeout(()=>e.hidden=true,6000)}
+// Primero se guarda y después se cambia la pantalla: si falla, no parece guardado.
+function store(next,changes=1){localStorage.setItem(LS,JSON.stringify(next));items=next;if(changes)setMeta({n:(meta.n||0)+changes,since:meta.n?meta.since:Date.now()});draw()}
+async function put(i){store(items.filter(x=>x.id!==i.id).concat(i))}
+async function drop(id){store(items.filter(x=>x.id!==id))}
+
+$('score').innerHTML=Array.from({length:10},(_,k)=>`<button type="button" data-s="${k+1}" aria-label="${k+1} de 10">${k+1}</button>`).join('');
+function marks(){
+  for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===kind);
+  $('score').className=kind;
+  for(const b of $('score').children){const n=+b.dataset.s;b.className=n<=score?'on':'';b.setAttribute('aria-pressed',n===score)}
+  $('scoreT').textContent=score?score+' de 10':'';
+}
+function open(i,isDraft){
+  ed=i?.id||null;kind=i?kd(i):'peli';score=+i?.score||0;touched=isDraft?!!i.touched:!!i;
+  $('title').value=i?.title||'';$('date').value=i?.date||today();$('date').min=MIN;$('date').max=today();
+  $('dt').textContent=ed?'Editar':'Anotar';$('del').hidden=!ed;$('err').hidden=true;$('save').disabled=false;
+  marks();if(!$('dlg').open)$('dlg').showModal();if(!ed)$('title').focus();
+}
+const read=()=>({id:ed,title:$('title').value.trim(),kind,date:$('date').value,score,touched});
+const fail=t=>{$('err').textContent=t;$('err').hidden=false};
+
+// Intro en el título: si falta la nota, salta a ella; si ya está, guarda.
+$('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!score&&$('title').value.trim()){e.preventDefault();$('score').children[0].focus()}};
+$('form').onsubmit=async e=>{e.preventDefault();
+  const{touched:tc,...n}=read();if(!tc)n.date=today();
+  if(!n.title){fail('Escribe el título.');$('title').focus();return}
+  if(!/^\d{4}-\d\d-\d\d$/.test(n.date)){fail('Elige una fecha.');return}
+  if(n.date<MIN){fail('La bitácora empieza el 1 de enero de '+INI+'.');return}
+  if(n.date>today()){fail('Esa fecha todavía no ha llegado.');return}
+  const old=items.find(x=>x.id===n.id),i={...old,...n};
+  i.at=old?.at||Date.now();i.id=n.id||'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  $('save').disabled=true;
+  try{await put(i);year=yr(i.date);month=null;draw();$('dlg').close();old?toast('Cambios guardados'):toast('Anotado',()=>drop(i.id).catch(()=>toast('No se ha podido deshacer')))}
+  catch{$('save').disabled=false;fail('No se ha podido guardar. Puede que el iPhone no tenga espacio libre.')}
+};
+$('del').onclick=async()=>{const old=items.find(x=>x.id===ed);if(!old)return;try{await drop(old.id);$('dlg').close();toast('Eliminado',()=>put(old).catch(()=>toast('No se ha podido recuperar')))}catch{fail('No se ha podido eliminar.')}};
+$('date').oninput=()=>touched=true;
+$('kind').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;marks()}};
+$('score').onclick=e=>{const b=e.target.closest('button');if(b){score=score===+b.dataset.s?0:+b.dataset.s;marks()}};
+$('x').onclick=()=>$('dlg').close();$('add').onclick=()=>open();
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b)open(items.find(i=>i.id===b.dataset.id))};
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.k;draw()}};
+$('q').oninput=list;$('clear').onclick=()=>{month=null;draw()};
+$('prev').onclick=()=>{year--;month=null;draw()};$('next').onclick=()=>{year++;month=null;draw()};
+const pick=g=>{const m=+g.dataset.m;month=month===m?null:m;draw();return m};
+$('ring').onclick=e=>{const g=e.target.closest('.m');if(g)pick(g)};
+$('ring').onkeydown=e=>{const g=e.target.closest('.m');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const m=pick(g);$('ring').querySelector(`[data-m="${m}"]`).focus()}};
+$('copy').onclick=async()=>{const t='Visto en '+year+'\n'+inYear().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>{const[,m,d]=parts(i.date);return[p2(d)+'/'+p2(m),i.title,KIND[kd(i)],i.score?i.score+'/10':''].filter(Boolean).join(' · ')}).join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiada')}catch{toast('No se ha podido copiar')}};
+
+// Copia de seguridad
+function setMeta(m){meta={...meta,...m};try{localStorage.setItem(LM,JSON.stringify(meta))}catch{}bkDraw()}
+function bkDraw(){
+  const n=meta.n||0,days=(Date.now()-(meta.since||Date.now()))/864e5;
+  $('remind').hidden=!(n>=5||n&&days>=7);
+  $('bkT').textContent=(meta.last?'Última copia: '+new Date(meta.last).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+'. ':'Todavía no hay ninguna copia. ')+'Elige «Guardar en Archivos» y después iCloud Drive.';
+}
+async function backup(){
+  if(!items.length){toast('Todavía no hay nada que copiar');return}
+  const n=meta.n||0,name='bitacora-'+today()+'.json',f=new File([JSON.stringify({app:'bitacora',v:1,items},null,1)],name,{type:'application/json'});
+  try{
+    if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+    else{const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+    setMeta({n:Math.max(0,(meta.n||0)-n),since:Date.now(),last:Date.now()});toast('Copia preparada');
+  }catch(e){toast(e.name==='AbortError'?'Copia cancelada':'No se ha podido hacer la copia')}
+}
+const okItem=i=>i&&typeof i.id==='string'&&typeof i.title==='string'&&i.title.trim()&&/^\d{4}-\d\d-\d\d$/.test(i.date)&&i.date>=MIN;
+const clean=i=>({id:i.id,title:i.title.slice(0,160),date:i.date,kind:kd(i),score:Math.min(10,Math.max(0,Math.round(+i.score||0))),at:+i.at||0});
+$('bk1').onclick=$('bk2').onclick=backup;$('rs').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch{}
+  if(d?.app!=='bitacora'||!Array.isArray(d.items)){toast('Ese archivo no es una copia de Bitácora');return}
+  const have=new Set(items.map(i=>i.id)),add=d.items.filter(okItem).map(clean).filter(i=>!have.has(i.id)&&have.add(i.id));
+  // Solo añade lo que falta: nunca pisa lo que ya hay.
+  try{if(add.length)store(items.concat(add),0);toast(add.length?'Recuperados: '+add.length:'Ya lo tenías todo')}catch{toast('No se ha podido recuperar')}
+};
+
+try{items=JSON.parse(localStorage.getItem(LS))||[]}catch{items=[]}
+try{meta=JSON.parse(localStorage.getItem(LM))||{}}catch{}
+draw();bkDraw();
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+$('inst').hidden=!ios||app;$('skip').onclick=()=>$('inst').hidden=true;
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script></body></html>
