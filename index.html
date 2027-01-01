@@ -213,7 +213,8 @@ function list(){
 }
 function empty(n,a,b){$('empty').hidden=!!n;$('empty').children[0].textContent=a;$('empty').children[1].textContent=b}
 // Por ver: son anotaciones sin fecha ni nota, con la marca todo. Al verlas, la misma anotación pasa a la bitácora.
-const pends=()=>items.filter(i=>i.todo).sort((a,b)=>(b.at||0)-(a.at||0));
+const AZ=new Intl.Collator('es',{sensitivity:'base',numeric:true,ignorePunctuation:true});
+const pends=()=>items.filter(i=>i.todo).sort((a,b)=>AZ.compare(a.title,b.title)||(a.at||0)-(b.at||0));
 const shown=()=>{const q=norm($('q').value.trim());return pends().filter(i=>(filt==='todo'||kd(i)===filt)&&(!q||norm(i.title).includes(q)))};
 function listTodo(){
   const all=pends(),v=shown();
@@ -271,7 +272,7 @@ $('x').onclick=()=>$('dlg').close();$('add').onclick=()=>view==='todo'?choose():
 $('views').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view){view=b.dataset.v;month=null;$('q').value='';draw();scrollTo(0,0)}};
 $('nk').onclick=e=>{const b=e.target.closest('button');if(b){nk=b.dataset.k;draw()}};
 $('quick').onsubmit=async e=>{e.preventDefault();const t=$('nt').value.trim();$('nt').focus();if(!t)return;
-  const show=(id,m)=>{filt='todo';$('q').value='';draw();const el=[...$('list').children].find(x=>x.dataset.id===id);el?.classList.add('new');el?.scrollIntoView({block:'nearest'});toast(m)};
+  const show=(id,m)=>{filt='todo';$('q').value='';draw();const el=[...$('list').children].find(x=>x.dataset.id===id);el?.classList.add('new');el?.scrollIntoView({block:'center'});toast(m)};
   const dup=pends().find(i=>norm(i.title)===norm(t)&&kd(i)===nk);if(dup){$('nt').value='';show(dup.id,'Ya estaba en la lista: '+dup.title);return}
   $('nt').value='';toast('Guardando…');const id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   try{await put({id,title:t,kind:nk,todo:true,at:Date.now()});show(id,'Añadida: '+t)}
